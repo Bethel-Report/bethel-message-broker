@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Check .env.example exists
+        run: test -f .env.example
+
+      - name: Ensure .env is gitignored
+        run: grep -qx '.env' .gitignore
+
+  docker:
+    name: Test Docker Build
+    runs-on: ubuntu-latest
+    needs: validate
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create .env from example
+        run: cp .env.example .env
+
+      - name: Start services
+        run: |
+          docker network create net1 || true
+          docker compose up -d --wait
+
+      - name: Verify management API is accessible
+        run: |
+          curl -sf -u admin:admin http://localhost:15672/api/overview > /dev/null
+          echo "Management API is accessible"
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
