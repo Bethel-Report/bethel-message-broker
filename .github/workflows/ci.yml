@@ -41,12 +41,11 @@ jobs:
 
       - name: Start services
         run: |
-          docker network create net1 || true
           docker compose up -d --wait
 
       - name: Verify management API is accessible
         run: |
-          curl -sf -u admin:admin http://localhost:15672/api/overview > /dev/null
+          curl -sf -u bethel:change-this-local-password http://localhost:15672/api/overview > /dev/null
           echo "Management API is accessible"
 
       - name: Stop services

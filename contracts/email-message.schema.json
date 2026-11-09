@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bethelreport.com/contracts/email-message.schema.json",
+  "title": "Bethel rendered email message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recipientEmail", "subject"],
+  "properties": {
+    "recipientEmail": { "type": "string", "format": "email", "minLength": 3 },
+    "subject": { "type": "string" },
+    "textBody": { "type": ["string", "null"] },
+    "htmlBody": { "type": ["string", "null"] }
+  },
+  "anyOf": [
+    { "required": ["textBody"], "properties": { "textBody": { "type": "string", "minLength": 1 } } },
+    { "required": ["htmlBody"], "properties": { "htmlBody": { "type": "string", "minLength": 1 } } }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "vhosts": [{ "name": "/" }],
+  "exchanges": [
+    { "name": "email.exchange", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "dlx.exchange", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "email.queue", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-dead-letter-exchange": "dlx.exchange", "x-dead-letter-routing-key": "email.dlq" } },
+    { "name": "email.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "source": "email.exchange", "vhost": "/", "destination": "email.queue", "destination_type": "queue", "routing_key": "email.send", "arguments": {} },
+    { "source": "dlx.exchange", "vhost": "/", "destination": "email.dlq", "destination_type": "queue", "routing_key": "email.dlq", "arguments": {} }
+  ]
+}

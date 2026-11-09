@@ -1,31 +1,54 @@
 # Bethel Message Broker
 
-Serviço de mensageria baseado em RabbitMQ para o ecossistema Bethel.
+The central RabbitMQ project owns the email exchanges, queues, bindings, dead-letter route, and the JSON contract in `contracts/email-message.schema.json`. Backend and Keycloak only publish; Worker only consumes. Application services must not declare production topology.
 
-## Requisitos
+## Email route
 
-- Docker
-- Docker Compose
+| Kind | Name | Purpose |
+|---|---|---|
+| Exchange | `email.exchange` (direct, durable) | Email publications |
+| Routing key | `email.send` | Routes email messages |
+| Queue | `email.queue` (durable) | Worker input |
+| Dead-letter exchange | `dlx.exchange` (direct, durable) | Rejected messages |
+| Dead-letter queue | `email.dlq` (durable) | Messages after Worker retries are exhausted |
 
-## Configuração
+`definitions.json` provisions this topology on broker startup. Messages must be persistent. Producers use mandatory routing and publisher confirms; Worker uses manual-effect automatic acknowledgements, bounded in-process retries, and rejects exhausted messages without requeue so RabbitMQ sends them to the DLQ. Delivery is at least once: an SMTP send followed by a process crash before acknowledgement can produce a duplicate.
 
-Copie o arquivo de variáveis de ambiente e ajuste conforme necessário:
+## Contract
+
+`contracts/email-message.schema.json` is the source of truth. The payload carries the already-rendered Keycloak message:
+
+```json
+{
+  "recipientEmail": "user@example.com",
+  "subject": "Verify your email",
+  "textBody": "Open the verification link",
+  "htmlBody": "<a href=\"https://...\">Verify email</a>"
+}
+```
+
+Either body may be `null`; at least one body must contain content. Worker sends these bodies as received and never renders Keycloak templates or reconstructs action links. Treat message bodies as sensitive: do not log them, action tokens, or links.
+
+## Start the broker
 
 ```bash
 cp .env.example .env
+# Replace RABBITMQ_DEFAULT_PASS with a private local secret.
+docker compose up -d --wait
 ```
 
-## Execução
+This creates the shared Docker network `net1`; start this project before Backend or Worker. Configure each producer/consumer with the same username/password as `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Use `rabbitmq` as the hostname on `net1`, port `5672`, and virtual host `/`. The management UI is available at `http://localhost:15672`.
+
+Backend and Worker have their own `.env` files. Set matching RabbitMQ credentials, `RABBITMQ_VHOST=/`, `RABBITMQ_EMAIL_EXCHANGE=email.exchange`, `RABBITMQ_EMAIL_ROUTING_KEY=email.send`, and `RABBITMQ_EMAIL_QUEUE=email.queue` as applicable. Their Compose files set the shared-container hostname to `rabbitmq`. Keycloak reads the exchange and routing key from its service environment.
+
+## Run the integrated local stack
+
+After configuring Keycloak's realm email `From` address and the Worker's SMTP variables, start services in this order:
 
 ```bash
-docker compose up -d
+cd message-broker && docker compose up -d --wait
+cd ../backend && docker compose up -d --build
+cd ../worker && docker compose up -d --build
 ```
 
-O painel de gerenciamento estará disponível em `http://localhost:15672`.
-
-## Portas
-
-| Serviço             | Porta |
-|---------------------|-------|
-| AMQP                | 5672  |
-| Management (HTTP)   | 15672 |
+Creating an invitation through Backend asks Keycloak to send `VERIFY_EMAIL` and `UPDATE_PASSWORD` actions. Keycloak renders its own action email and action link, the `rabbit` provider publishes that rendered content, and Worker sends it over SMTP. For non-local deployment, set `KC_HOSTNAME` to the public Keycloak URL so generated action links point to the right host.
