@@ -12,7 +12,7 @@ The central RabbitMQ project owns the email exchanges, queues, bindings, dead-le
 | Dead-letter exchange | `dlx.exchange` (direct, durable) | Rejected messages |
 | Dead-letter queue | `email.dlq` (durable) | Messages after Worker retries are exhausted |
 
-`definitions.json` provisions this topology on broker startup. Messages must be persistent. Producers use mandatory routing and publisher confirms; Worker uses manual-effect automatic acknowledgements, bounded in-process retries, and rejects exhausted messages without requeue so RabbitMQ sends them to the DLQ. Delivery is at least once: an SMTP send followed by a process crash before acknowledgement can produce a duplicate.
+`definitions.template.json` is the committed source for this topology. Before RabbitMQ starts, the Compose `definitions` service renders the ignored `definitions.json` with a RabbitMQ-compatible salted SHA-256 password hash derived from `RABBITMQ_PASSWORD` in `.env`. The generated file is provisioned on broker startup. Messages must be persistent. Producers use mandatory routing and publisher confirms; Worker uses manual-effect automatic acknowledgements, bounded in-process retries, and rejects exhausted messages without requeue so RabbitMQ sends them to the DLQ. Delivery is at least once: an SMTP send followed by a process crash before acknowledgement can produce a duplicate.
 
 ## Contract
 
@@ -33,13 +33,13 @@ Either body may be `null`; at least one body must contain content. Worker sends 
 
 ```bash
 cp .env.example .env
-# Replace RABBITMQ_DEFAULT_PASS with a private local secret.
+# Set RABBITMQ_PASSWORD to a private local secret.
 docker compose up -d --wait
 ```
 
-This creates the shared Docker network `net1`; start this project before Backend or Worker. Configure each producer/consumer with the same username/password as `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Use `rabbitmq` as the hostname on `net1`, port `5672`, and virtual host `/`. The management UI is available at `http://localhost:15672`.
+This creates the shared Docker network `net1`; start this project before Backend or Worker. Configure each producer/consumer with the same username/password as `RABBITMQ_USERNAME` and `RABBITMQ_PASSWORD`. The password hash is generated automatically; do not set or commit one. Use `rabbitmq` as the hostname on `net1`, port `5672`, and virtual host `/`. The management UI is available at `http://localhost:15672`.
 
-Backend and Worker have their own `.env` files. Set matching RabbitMQ credentials, `RABBITMQ_VHOST=/`, `RABBITMQ_EMAIL_EXCHANGE=email.exchange`, `RABBITMQ_EMAIL_ROUTING_KEY=email.send`, and `RABBITMQ_EMAIL_QUEUE=email.queue` as applicable. Their Compose files set the shared-container hostname to `rabbitmq`. Keycloak reads the exchange and routing key from its service environment.
+Backend and Worker have their own `.env` files. Set matching `RABBITMQ_USERNAME` and `RABBITMQ_PASSWORD` credentials, `RABBITMQ_VHOST=/`, `RABBITMQ_EMAIL_EXCHANGE=email.exchange`, `RABBITMQ_EMAIL_ROUTING_KEY=email.send`, and `RABBITMQ_EMAIL_QUEUE=email.queue` as applicable. Keep the broker and service credential values identical. Their Compose files set the shared-container hostname to `rabbitmq`. Keycloak reads the exchange and routing key from its service environment.
 
 ## Run the integrated local stack
 
@@ -52,3 +52,14 @@ cd ../worker && docker compose up -d --build
 ```
 
 Creating an invitation through Backend asks Keycloak to send `VERIFY_EMAIL` and `UPDATE_PASSWORD` actions. Keycloak renders its own action email and action link, the `rabbit` provider publishes that rendered content, and Worker sends it over SMTP. For non-local deployment, set `KC_HOSTNAME` to the public Keycloak URL so generated action links point to the right host.
+
+## CI and act
+
+GitHub Actions and local `act` both use `.env.example` as disposable CI credentials. The workflow runs the definitions generator through Compose, checks the generated JSON, starts the complete Compose stack, and verifies that the Management API accepts those credentials. For local execution, provide Docker and `act`, then run:
+
+```bash
+act -j validate
+act -j docker
+```
+
+`docker compose up -d --wait` also runs the definitions generator automatically, so no separate manual generation step is needed. The generated `definitions.json` is local runtime output and must not be committed.
