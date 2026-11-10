@@ -1,4 +1,20 @@
 {
+  "users": [
+    {
+      "name": "bethel",
+      "password_hash": "2TxqMczp8ImEnOEaOsBenagYF8FMBL8SOo+EqMgJy9flLVtj",
+      "tags": ["administrator"]
+    }
+  ],
+  "permissions": [
+    {
+      "user": "bethel",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
   "vhosts": [{ "name": "/" }],
   "exchanges": [
     { "name": "email.exchange", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
