@@ -26,7 +26,7 @@ The central RabbitMQ project owns the email and report exchanges, queues, bindin
 
 ## Contract
 
-The `report.generate` message includes `generationRequestId`, `bethelId`, `type`, `format`, `periodStart`, `periodEnd`, and `recipientEmail`; see `contracts/report-generation-message.schema.json`. The recipient address comes from the registered requester at generation time so later account changes do not redirect an in-flight request. The `report.result` message includes `generationRequestId`, `status`, and optional `failureReason`; it does not include a storage key.
+The `report.generate` message includes `generationRequestId`, `bethelId`, `type`, `format`, `periodStart`, `periodEnd`, and `recipientEmail`; see `contracts/report-generation-message.schema.json`. The recipient address comes from the registered requester at generation time so later account changes do not redirect an in-flight request. Worker stores each completed report in MinIO, sends it as an email attachment, and publishes its `storageKey` in the `report.result` message. Backend persists that key and exposes it in the generation response for authenticated retrieval; see `contracts/report-result-message.schema.json`.
 
 `contracts/email-message.schema.json` is the source of truth. The payload carries the already-rendered Keycloak message:
 

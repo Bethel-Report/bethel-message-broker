@@ -8,6 +8,13 @@
   "properties": {
     "generationRequestId": { "type": "integer", "minimum": 1 },
     "status": { "enum": ["PROCESSING", "COMPLETED", "FAILED"] },
+    "storageKey": { "type": ["string", "null"], "maxLength": 512 },
     "failureReason": { "type": ["string", "null"] }
-  }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "COMPLETED" } } },
+      "then": { "properties": { "storageKey": { "type": "string", "minLength": 1 } }, "required": ["storageKey"] }
+    }
+  ]
 }
