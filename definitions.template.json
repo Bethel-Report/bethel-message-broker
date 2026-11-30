@@ -40,6 +40,24 @@
       "auto_delete": false,
       "internal": false,
       "arguments": {}
+    },
+    {
+      "name": "report.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "report.dlx.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -55,6 +73,30 @@
     },
     {
       "name": "email.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "report.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "report.dlx.exchange",
+        "x-dead-letter-routing-key": "report.dlq"
+      }
+    },
+    {
+      "name": "report.result.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "report.dlq",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -76,6 +118,30 @@
       "destination": "email.dlq",
       "destination_type": "queue",
       "routing_key": "email.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "report.exchange",
+      "vhost": "/",
+      "destination": "report.queue",
+      "destination_type": "queue",
+      "routing_key": "report.generate",
+      "arguments": {}
+    },
+    {
+      "source": "report.exchange",
+      "vhost": "/",
+      "destination": "report.result.queue",
+      "destination_type": "queue",
+      "routing_key": "report.result",
+      "arguments": {}
+    },
+    {
+      "source": "report.dlx.exchange",
+      "vhost": "/",
+      "destination": "report.dlq",
+      "destination_type": "queue",
+      "routing_key": "report.dlq",
       "arguments": {}
     }
   ]

@@ -1,6 +1,6 @@
 # Bethel Message Broker
 
-The central RabbitMQ project owns the email exchanges, queues, bindings, dead-letter route, and the JSON contract in `contracts/email-message.schema.json`. Backend and Keycloak only publish; Worker only consumes. Application services must not declare production topology.
+The central RabbitMQ project owns the email and report exchanges, queues, bindings, dead-letter routes, and the JSON contract in `contracts/email-message.schema.json`. Backend and Keycloak only publish; Worker only consumes. Application services must not declare production topology.
 
 ## Email route
 
@@ -13,6 +13,16 @@ The central RabbitMQ project owns the email exchanges, queues, bindings, dead-le
 | Dead-letter queue | `email.dlq` (durable) | Messages after Worker retries are exhausted |
 
 `definitions.template.json` is the committed source for this topology. Before RabbitMQ starts, the Compose `definitions` service renders the ignored `definitions.json` with a RabbitMQ-compatible salted SHA-256 password hash derived from `RABBITMQ_PASSWORD` in `.env`. The generated file is provisioned on broker startup. Messages must be persistent. Producers use mandatory routing and publisher confirms; Worker uses manual-effect automatic acknowledgements, bounded in-process retries, and rejects exhausted messages without requeue so RabbitMQ sends them to the DLQ. Delivery is at least once: an SMTP send followed by a process crash before acknowledgement can produce a duplicate.
+
+## Report route
+
+| Kind | Name | Purpose |
+|---|---|---|
+| Exchange | `report.exchange` (direct, durable) | Report requests and results |
+| Routing keys | `report.generate`, `report.result` | Worker requests and status events |
+| Queues | `report.queue`, `report.result.queue` | Worker input and Backend status input |
+| Dead-letter exchange | `report.dlx.exchange` (direct, durable) | Rejected report requests |
+| Dead-letter queue | `report.dlq` (durable) | Requests rejected after retries |
 
 ## Contract
 
