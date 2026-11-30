@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bethelreport.com/contracts/report-generation-message.schema.json",
+  "title": "Report generation request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "generationRequestId",
+    "bethelId",
+    "type",
+    "format",
+    "periodStart",
+    "periodEnd",
+    "recipientEmail"
+  ],
+  "properties": {
+    "generationRequestId": { "type": "integer", "minimum": 1 },
+    "bethelId": { "type": "integer", "minimum": 1 },
+    "type": { "enum": ["FINANCEIRO", "MEMBROS", "FORMULARIOS"] },
+    "format": { "enum": ["PDF", "XLSX"] },
+    "periodStart": { "type": "string", "format": "date" },
+    "periodEnd": { "type": "string", "format": "date" },
+    "recipientEmail": { "type": "string", "format": "email", "minLength": 3 }
+  }
+}

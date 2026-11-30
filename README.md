@@ -1,6 +1,6 @@
 # Bethel Message Broker
 
-The central RabbitMQ project owns the email and report exchanges, queues, bindings, dead-letter routes, and the JSON contract in `contracts/email-message.schema.json`. Backend and Keycloak only publish; Worker only consumes. Application services must not declare production topology.
+The central RabbitMQ project owns the email and report exchanges, queues, bindings, dead-letter routes, and the message contracts in `contracts/`. Backend publishes report-generation requests with the requester's email captured at request time; Worker sends the generated report as an email attachment and publishes status events. Application services must not declare production topology.
 
 ## Email route
 
@@ -25,6 +25,8 @@ The central RabbitMQ project owns the email and report exchanges, queues, bindin
 | Dead-letter queue | `report.dlq` (durable) | Requests rejected after retries |
 
 ## Contract
+
+The `report.generate` message includes `generationRequestId`, `bethelId`, `type`, `format`, `periodStart`, `periodEnd`, and `recipientEmail`; see `contracts/report-generation-message.schema.json`. The recipient address comes from the registered requester at generation time so later account changes do not redirect an in-flight request. The `report.result` message includes `generationRequestId`, `status`, and optional `failureReason`; it does not include a storage key.
 
 `contracts/email-message.schema.json` is the source of truth. The payload carries the already-rendered Keycloak message:
 

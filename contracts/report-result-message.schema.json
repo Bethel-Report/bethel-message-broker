@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bethelreport.com/contracts/report-result-message.schema.json",
+  "title": "Report generation result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generationRequestId", "status"],
+  "properties": {
+    "generationRequestId": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["PROCESSING", "COMPLETED", "FAILED"] },
+    "failureReason": { "type": ["string", "null"] }
+  }
+}
